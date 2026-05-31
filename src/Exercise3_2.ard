@@ -9,10 +9,11 @@
 --   *-∃-COMM:  P * ∃x.Φ ⊣⊢ ∃x. P * Φ      (x ∉ FV(P))
 --   ∧-∃-COMM:  P ∧ ∃x.Φ ⊣⊢ ∃x. P ∧ Φ      (x ∉ FV(P))
 --
--- Statements use the BI-level operators (*, ∧, ∃, |-) from interface.ard.
--- Proofs go straight to the uPred model and pattern-match (\case) on the
--- resource decomposition: for B := BIuPred M, the operators reduce to
--- mkProperSep / mkProperAnd / mkProperExist and |- reduces to properUPred_ent.
+-- Statements use BI-level operators (*, ∧, ∃, |-). Proofs go to the uPred
+-- model and use Arend-native pattern matching — \case on the truncated
+-- existentials/separations, tuples for the model representations.
+-- Genericity is over any UCMRA M (covers heap, ghost, frac, ...), not
+-- arbitrary BIMixin.
 
 -- ============================================================================
 -- *-∃-COMM
