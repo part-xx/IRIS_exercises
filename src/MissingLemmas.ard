@@ -1,10 +1,14 @@
 \import BIDsl
+\import Data.Maybe
 \import Logic
+\import Paths
 \import cmra
 \import interface
 \import lang
+\import lib.excl_cmra
 \import lib.gmap_cmra
 \import lib.heap
+\import ofe
 \import uPred
 \import weakestpre
 
@@ -32,14 +36,61 @@
   => {?}
 
 -- ============================================================================
--- LEMMA (provable, simply missing).  pointsTo_agree — under shared
--- ownership (∧), two pointsTo facts at the same location force the values
--- to be equal.  Standard IRIS lemma; relies on the gmap-side reasoning
--- (a[l] is the unique singleton supporting each fragment), which is also
--- still a hole in upstream lib/heap.ard.
+-- HELPER HOLE (gmap-level, provable, missing).
+--
+-- The ∧-analogue of upstream `heap_agree_gmap_valid` (which itself is a
+-- hole in lib/heap.ard).  Same conclusion shape, but from a single shared
+-- a + two pointsTo facts at a, rather than from a separating a1·a2.
+-- Captures the irreducible fact: shared ownership at l of two singletons
+-- forces their gmap-op to be valid (which then collapses via excl_op).
+-- ============================================================================
+
+\func pointsTo_agree_gmap_valid
+  {cnt : Countable Loc} (n : Nat)
+  (a : (HeapCMRA Loc cnt Value).E)
+  (l : Loc) (v1 v2 : Value)
+  (hv     : (HeapCMRA Loc cnt Value).validN n a)
+  (hfrag1 : (pointsTo l v1).upred_holds n a)
+  (hfrag2 : (pointsTo l v2).upred_holds n a)
+  : (GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))).validN n
+      ((GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))).op
+          (gmap_singleton l (just (excl v1)))
+          (gmap_singleton l (just (excl v2))))
+  => {?}
+
+-- ============================================================================
+-- PROOF.  pointsTo_agree — derived from the helper above by the same chain
+-- of glookup_op / glookup_singleton_eq unfoldings that `heap_exclusive` /
+-- our `pointsTo_exclusive` use for the * case.  At position l the op
+-- collapses to `just exclInvalid`, whose validN is `Empty`, from which
+-- (v1 = v2) follows by absurdity.
 -- ============================================================================
 
 \lemma pointsTo_agree
   {cnt : Countable Loc} {l : Loc} {v1 v2 : Value}
   : pointsTo l v1 && pointsTo l v2 |- pure (v1 = v2)
-  => {?}
+  => \lam n a hv (hP1, hP2) =>
+    \let
+      | G => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))
+      | hv_gmap : G.validN n (G.op (gmap_singleton l (just (excl v1)))
+                                   (gmap_singleton l (just (excl v2))))
+          => pointsTo_agree_gmap_valid n a l v1 v2 hv hP1 hP2
+      | at_l : option_validN {ExclUCMRA (DiscreteOFE Value)} n
+                  (glookup (G.op (gmap_singleton l (just (excl v1)))
+                                 (gmap_singleton l (just (excl v2)))) l)
+          => hv_gmap l
+      | at_l' : option_validN {ExclUCMRA (DiscreteOFE Value)} n
+                   (option_op {ExclUCMRA (DiscreteOFE Value)}
+                       (glookup (gmap_singleton l (just (excl v1))) l)
+                       (glookup (gmap_singleton l (just (excl v2))) l))
+          => transport (option_validN {ExclUCMRA (DiscreteOFE Value)} n)
+                 (glookup_op (gmap_singleton l (just (excl v1)))
+                             (gmap_singleton l (just (excl v2))) l)
+                 at_l
+      | at_l'' : excl_validN n (excl_op (excl v1) (excl v2))
+          => transport2 (\lam x y => option_validN {ExclUCMRA (DiscreteOFE Value)} n
+                                       (option_op {ExclUCMRA (DiscreteOFE Value)} x y))
+                 (glookup_singleton_eq l (just (excl v1)))
+                 (glookup_singleton_eq l (just (excl v2)))
+                 at_l'
+    \in \case at_l''
