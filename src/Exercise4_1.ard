@@ -2,6 +2,7 @@
 \import Logic
 \import MissingLemmas
 \import cmra
+\import interface
 \import lang
 \import lib.gmap_cmra
 \import lib.heap
@@ -30,10 +31,10 @@
 \func store_expr (l : Loc) : Expr =>
   Store (Val (LitV (LitLoc l))) (Val v1_lit)
 
+-- BI instance fixed by the post-condition's CMRA, so the proof reads in
+-- the BIDsl notation (`|-`, `False`) instead of the model machinery.
 \lemma counterexample {cnt : Countable Loc} (l : Loc)
-  : properUPred_ent {HeapCMRA Loc cnt Value}
-      (pointsTo l v0_lit)
-      (wp (store_expr l) (\lam _ => mkProperPure Empty))
+  : pointsTo l v0_lit |- wp (store_expr l) (\lam _ => False)
   => bi-prove (\lam hP =>
        \let
          | h_store    => wp_store l v1_lit v0_lit
