@@ -36,34 +36,41 @@
   => {?}
 
 -- ============================================================================
--- HELPER HOLE (gmap-level, provable, missing).
---
--- The ∧-analogue of upstream `heap_agree_gmap_valid` (which itself is a
--- hole in lib/heap.ard).  Same conclusion shape, but from a single shared
--- a + two pointsTo facts at a, rather than from a separating a1·a2.
--- Captures the irreducible fact: shared ownership at l of two singletons
--- forces their gmap-op to be valid (which then collapses via excl_op).
+-- Carrier shorthands.  HeapCMRA Loc cnt Value and its underlying gmap-CMRA
+-- appear repeatedly in the helper / proof below; HeapM / HeapG keep the
+-- model-level signatures readable.  Matches the `\let M => …, G => …`
+-- convention used inside upstream's heap_agree proof body.
+-- ============================================================================
+
+\func HeapM (cnt : Countable Loc) : UCMRA => HeapCMRA Loc cnt Value
+\func HeapG (cnt : Countable Loc) : UCMRA => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))
+
+-- The "conflict fragment" at l: gmap-op of the two singleton fragments.
+-- At position l it collapses to `just exclInvalid`, which fails validN.
+\func conflict_frag {cnt : Countable Loc} (l : Loc) (v1 v2 : Value) : (HeapG cnt).E =>
+  (HeapG cnt).op (gmap_singleton l (just (excl v1)))
+                 (gmap_singleton l (just (excl v2)))
+
+-- ============================================================================
+-- HELPER HOLE (gmap-level, provable, missing).  The ∧-analogue of upstream
+-- `heap_agree_gmap_valid` (which itself is a hole in lib/heap.ard): same
+-- conclusion shape, but derived from a single shared `a` rather than from
+-- a separating a1·a2.  Captures the irreducible model-level fact.
 -- ============================================================================
 
 \func pointsTo_agree_gmap_valid
-  {cnt : Countable Loc} (n : Nat)
-  (a : (HeapCMRA Loc cnt Value).E)
-  (l : Loc) (v1 v2 : Value)
-  (hv     : (HeapCMRA Loc cnt Value).validN n a)
-  (hfrag1 : (pointsTo l v1).upred_holds n a)
-  (hfrag2 : (pointsTo l v2).upred_holds n a)
-  : (GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))).validN n
-      ((GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))).op
-          (gmap_singleton l (just (excl v1)))
-          (gmap_singleton l (just (excl v2))))
+  {cnt : Countable Loc} {l : Loc} {v1 v2 : Value} (n : Nat)
+  {a : (HeapM cnt).E}
+  (hv : (HeapM cnt).validN n a)
+  (h1 : (pointsTo l v1).upred_holds n a)
+  (h2 : (pointsTo l v2).upred_holds n a)
+  : (HeapG cnt).validN n (conflict_frag l v1 v2)
   => {?}
 
 -- ============================================================================
--- PROOF.  pointsTo_agree — derived from the helper above by the same chain
--- of glookup_op / glookup_singleton_eq unfoldings that `heap_exclusive` /
--- our `pointsTo_exclusive` use for the * case.  At position l the op
--- collapses to `just exclInvalid`, whose validN is `Empty`, from which
--- (v1 = v2) follows by absurdity.
+-- PROOF.  pointsTo_agree — runs the same chain that pointsTo_exclusive uses
+-- for the * case: gmap validity → option_validN at l (via glookup_op /
+-- glookup_singleton_eq) → excl_validN of exclInvalid (= Empty) → absurd.
 -- ============================================================================
 
 \lemma pointsTo_agree
@@ -71,13 +78,10 @@
   : pointsTo l v1 && pointsTo l v2 |- pure (v1 = v2)
   => \lam n a hv (hP1, hP2) =>
     \let
-      | G => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))
-      | hv_gmap : G.validN n (G.op (gmap_singleton l (just (excl v1)))
-                                   (gmap_singleton l (just (excl v2))))
-          => pointsTo_agree_gmap_valid n a l v1 v2 hv hP1 hP2
+      | hv_gmap : (HeapG cnt).validN n (conflict_frag l v1 v2)
+          => pointsTo_agree_gmap_valid n hv hP1 hP2
       | at_l : option_validN {ExclUCMRA (DiscreteOFE Value)} n
-                  (glookup (G.op (gmap_singleton l (just (excl v1)))
-                                 (gmap_singleton l (just (excl v2)))) l)
+                  (glookup (conflict_frag l v1 v2) l)
           => hv_gmap l
       | at_l' : option_validN {ExclUCMRA (DiscreteOFE Value)} n
                    (option_op {ExclUCMRA (DiscreteOFE Value)}
