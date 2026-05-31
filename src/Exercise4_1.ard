@@ -1,5 +1,6 @@
 \import BIDsl
 \import Logic
+\import MissingLemmas
 \import cmra
 \import lang
 \import lib.gmap_cmra
@@ -14,46 +15,34 @@
 --                       ───────────────────────────
 --                         S ⊢ {P ∧ R} e {v.Q ∧ R}
 --
--- We instantiate with P = R = pointsTo l 0, Q = pointsTo l 1, e = ℓ ← 1
--- and use:
---   (1) wp_store          — operational soundness of store
---   (2) Ht-frame-invalid  — taken as a hypothesis (the unsound rule)
+-- Instantiating with P = R = pointsTo l 0, Q = pointsTo l 1, e = ℓ ← 1
+-- and using
+--   (1) wp_store          — operational soundness of store (in IRIS-lib)
+--   (2) wp_frame_bad      — the unsound rule (axiom-hole in MissingLemmas)
 --   (3) pointsTo_and_neq  — ∧-version of points-to non-duplication
--- to derive
+--                           (provable hole in MissingLemmas)
+-- we derive
 --     pointsTo l 0  ⊢  wp (ℓ ← 1) (λ_. False)
 -- which is operationally absurd (the store always succeeds with heap
--- [ℓ ↦ 1], so the post can't be False); adequacy is left out of scope.
---
--- Two ingredients aren't in IRIS-lib and are passed as parameters:
---   wp_frame_bad     — the bad frame rule itself.
---   pointsTo_and_neq — same uPred-model argument as heap_agree but for ∧.
+-- [ℓ ↦ 1], so the post can't be False).  Discharging to an actual `Empty`
+-- would need wp's adequacy theorem, which is out of scope.
 
-\func v0 : Value => LitV (LitInt 0)
-\func v1 : Value => LitV (LitInt 1)
-\func store_expr (l : Loc) : Expr => Store (Val (LitV (LitLoc l))) (Val v1)
+\func store_expr (l : Loc) : Expr =>
+  Store (Val (LitV (LitLoc l))) (Val v1_lit)
 
-\lemma counterexample
-  {cnt : Countable Loc} (l : Loc)
-  (wp_frame_bad :
-    \Pi (P R : ProperUPred (HeapCMRA Loc cnt Value))
-        (e : Expr)
-        (Phi : Value -> ProperUPred (HeapCMRA Loc cnt Value))
-     -> properUPred_ent P (wp e Phi)
-     -> properUPred_ent (mkProperAnd P R) (wp e (\lam v => mkProperAnd (Phi v) R)))
-  (pointsTo_and_neq :
-    properUPred_ent {HeapCMRA Loc cnt Value}
-      (mkProperAnd (pointsTo l v1) (pointsTo l v0))
-      (mkProperPure Empty))
+\lemma counterexample {cnt : Countable Loc} (l : Loc)
   : properUPred_ent {HeapCMRA Loc cnt Value}
-    (pointsTo l v0)
-    (wp (store_expr l) (\lam _ => mkProperPure Empty))
+      (pointsTo l v0_lit)
+      (wp (store_expr l) (\lam _ => mkProperPure Empty))
   => bi-prove (\lam hP =>
        \let
-         | h_store => wp_store l v1 v0
-         | h_framed => wp_frame_bad (pointsTo l v0) (pointsTo l v0) (store_expr l)
-                                    (\lam _ => pointsTo l v1) h_store
+         | h_store    => wp_store l v1_lit v0_lit
+         | h_framed   => wp_frame_bad
+                           (pointsTo l v0_lit) (pointsTo l v0_lit)
+                           (store_expr l) (\lam _ => pointsTo l v1_lit)
+                           h_store
          | h_collapse => wp_post_mono (store_expr l)
-                          (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
+                          (\lam _ => mkProperAnd (pointsTo l v1_lit) (pointsTo l v0_lit))
                           (\lam _ => mkProperPure Empty)
                           (\lam _ => pointsTo_and_neq)
        \in h_collapse n a hv (h_framed n a hv (hP, hP)))

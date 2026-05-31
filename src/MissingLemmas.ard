@@ -1,0 +1,53 @@
+\import BIDsl
+\import Logic
+\import cmra
+\import lang
+\import lib.gmap_cmra
+\import lib.heap
+\import uPred
+\import weakestpre
+
+-- Definitions whose proofs are missing — either intentionally (because the
+-- rule is unsound and we use it as a hypothesis in a counterexample) or
+-- because the lemma is provable but simply not in upstream IRIS-lib yet.
+--
+-- Both classes are encoded as `\lemma … => {?}`. The Arend hole `{?}` is
+-- typed: anything using these dependencies still typechecks, the holes
+-- just surface as goals to be filled (or, in the unsound case, never to
+-- be filled — that's the whole point).
+
+-- ============================================================================
+-- AXIOM (unsound).  wp_frame_bad — the rule "Ht-frame-invalid" from
+-- Birkedal & Bizjak p. 13, Figure 5.  Deliberately stated and never proven:
+-- the point of Exercise 4.1 is to demonstrate that assuming it leads to an
+-- operationally absurd triple.
+-- ============================================================================
+
+\func wp_frame_bad
+  {cnt : Countable Loc}
+  (P R : ProperUPred (HeapCMRA Loc cnt Value))
+  (e : Expr)
+  (Phi : Value -> ProperUPred (HeapCMRA Loc cnt Value))
+  (h : properUPred_ent P (wp e Phi))
+  : properUPred_ent (mkProperAnd P R) (wp e (\lam v => mkProperAnd (Phi v) R))
+  => {?}
+
+-- ============================================================================
+-- LEMMA (provable, simply missing).  pointsTo_and_neq — the ∧-version of
+-- the points-to non-duplication property.  The IRIS library ships the
+-- `*`-version (heap_exclusive / our pointsTo_exclusive in PointsTo.ard);
+-- the ∧-version follows by the same uPred-model argument but isn't there.
+--
+-- Specialised to LitInt 0 vs. LitInt 1 because that's what Exercise 4.1
+-- needs.  A fully general version would take a proof that v1 ≠ v2.
+-- ============================================================================
+
+\func v0_lit : Value => LitV (LitInt 0)
+\func v1_lit : Value => LitV (LitInt 1)
+
+\lemma pointsTo_and_neq
+  {cnt : Countable Loc} {l : Loc}
+  : properUPred_ent {HeapCMRA Loc cnt Value}
+      (mkProperAnd (pointsTo l v1_lit) (pointsTo l v0_lit))
+      (mkProperPure Empty)
+  => {?}
