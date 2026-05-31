@@ -9,6 +9,7 @@ import org.arend.ext.reference.MetaRef;
 import org.arend.ext.reference.Precedence;
 import org.arend.ext.typechecking.MetaDefinition;
 import org.arend.ext.typechecking.MetaResolver;
+import org.arend.ext.typechecking.meta.DependencyMetaTypechecker;
 import org.arend.ext.typechecking.meta.TrivialMetaTypechecker;
 import org.jetbrains.annotations.NotNull;
 
@@ -72,7 +73,10 @@ public class IrisExtension implements ArendExtension {
     contributor.declare(text("BI forall: `∀ (x : T) ... body` → forall T (\\lam x => ... body)."),
         makeAliasedDef(biMod, "BIForall", "∀", new ForallMeta()));
 
-    // BI proof DSL: hide the (n, r, validN) boilerplate of uPred proofs.
+    // BI proof DSL: hide the (n, r, validN) boilerplate of uPred proofs +
+    // auto-wrap inP on TruncP-truncated tuples and case patterns.
+    // Uses DependencyMetaTypechecker so @Dependency-annotated ArendRef
+    // fields (TruncP, inP) get resolved at library-load time.
     contributor.declare(text("bi-prove (\\lam hyp => body) → \\lam n r hv hyp => body — strips uPred boilerplate so the body just pattern-matches the BI assumption."),
         makeDef(biMod, "bi-prove", new BiProveMeta()));
   }
