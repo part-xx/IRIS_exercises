@@ -9,11 +9,10 @@
 --   *-∃-COMM:  P * ∃x.Φ ⊣⊢ ∃x. P * Φ      (x ∉ FV(P))
 --   ∧-∃-COMM:  P ∧ ∃x.Φ ⊣⊢ ∃x. P ∧ Φ      (x ∉ FV(P))
 --
--- Statements use BI-level operators (*, ∧, ∃, |-). Proofs go to the uPred
--- model and use Arend-native pattern matching — \case on the truncated
--- existentials/separations, tuples for the model representations.
--- Genericity is over any UCMRA M (covers heap, ghost, frac, ...), not
--- arbitrary BIMixin.
+-- Statements use BI-level operators (*, ∧, ∃, |-). Proofs use bi-prove
+-- which hides the (n, r, validN) boilerplate from the uPred model — the
+-- user only writes `\lam hyp => body` with Arend-native \case for
+-- destructuring the BI propositions' truncated existentials/separations.
 
 -- ============================================================================
 -- *-∃-COMM
@@ -22,23 +21,23 @@
 \lemma sep_exist_comm {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : (P * ∃ (a : A) (Phi a)) |- ∃ (a : A) (P * Phi a) =>
-  \lam n r hv hsep =>
+  bi-prove (\lam hsep =>
     \case hsep \with {
       | inP (r1, r2, dist, hp, hexists) => \case hexists \with {
         | inP (a, hphi) => inP (a, inP (r1, r2, dist, hp, hphi))
       }
-    }
+    })
 
 \lemma sep_exist_comm_rev {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : ∃ (a : A) (P * Phi a) |- P * ∃ (a : A) (Phi a) =>
-  \lam n r hv hexists =>
+  bi-prove (\lam hexists =>
     \case hexists \with {
       | inP (a, hsep) => \case hsep \with {
         | inP (r1, r2, dist, hp, hphi) =>
             inP (r1, r2, dist, hp, inP (a, hphi))
       }
-    }
+    })
 
 -- ============================================================================
 -- ∧-∃-COMM
@@ -47,15 +46,17 @@
 \lemma and_exist_comm {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : (P && ∃ (a : A) (Phi a)) |- ∃ (a : A) (P && Phi a) =>
-  \lam n r hv (hp, hexists) =>
-    \case hexists \with {
-      | inP (a, hphi) => inP (a, (hp, hphi))
-    }
+  bi-prove (\lam h_and =>
+    \case h_and \with {
+      | (hp, hexists) => \case hexists \with {
+        | inP (a, hphi) => inP (a, (hp, hphi))
+      }
+    })
 
 \lemma and_exist_comm_rev {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : ∃ (a : A) (P && Phi a) |- P && ∃ (a : A) (Phi a) =>
-  \lam n r hv hexists =>
+  bi-prove (\lam hexists =>
     \case hexists \with {
       | inP (a, (hp, hphi)) => (hp, inP (a, hphi))
-    }
+    })

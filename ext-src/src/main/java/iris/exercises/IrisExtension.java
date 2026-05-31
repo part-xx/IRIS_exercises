@@ -71,5 +71,9 @@ public class IrisExtension implements ArendExtension {
         makeAliasedDef(biMod, "BIExists", "∃", new ExistsMeta()));
     contributor.declare(text("BI forall: `∀ (x : T) ... body` → forall T (\\lam x => ... body)."),
         makeAliasedDef(biMod, "BIForall", "∀", new ForallMeta()));
+
+    // BI proof DSL: hide the (n, r, validN) boilerplate of uPred proofs.
+    contributor.declare(text("bi-prove (\\lam hyp => body) → \\lam n r hv hyp => body — strips uPred boilerplate so the body just pattern-matches the BI assumption."),
+        makeDef(biMod, "bi-prove", new BiProveMeta()));
   }
 }
