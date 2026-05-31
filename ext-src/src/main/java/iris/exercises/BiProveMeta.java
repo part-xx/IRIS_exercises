@@ -23,12 +23,11 @@ import java.util.List;
  *   \lam n r hv hyp => body
  *
  * Strips the (n, r, validN) binders required by uPred-model proofs so
- * the user only writes the hypothesis binder. The body's type
- * (e.g. `mkProperSep P Q .upred_holds n r`) reduces to `TruncP (\Sigma ...)`
- * once n and r are concrete, so the body can `\case` on the truncated
- * existential/separation structure with native Arend patterns
- * (wrapping with `inP` where TruncP is involved — that wrapping is NOT
- * stripped by this meta; an inP-aware variant would be a separate pass).
+ * the user only writes the hypothesis binder.
+ *
+ * (The auto-wrapping of `inP` around TruncP-truncated tuples was attempted
+ * but requires careful type-driven dispatch via @Dependency-resolved refs
+ * and Pi/Sigma decomposition — a more substantial follow-up.)
  */
 public class BiProveMeta extends BaseMetaDefinition implements MetaResolver {
   @Override

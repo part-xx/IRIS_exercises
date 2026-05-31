@@ -5,9 +5,8 @@
 \import cmra
 
 -- Exercise 3.2: BI notation in statements, native Arend pattern matching
--- in proofs. bi-prove strips the (n, r, hv) lambda boilerplate from uPred
--- model proofs; inP-wrapping on TruncP-truncated tuples and case patterns
--- remains explicit.
+-- in proofs. bi-prove strips the (n, r, hv) lambda boilerplate; inP() on
+-- TruncP-truncated tuples and case patterns remains explicit.
 
 -- ============================================================================
 -- *-∃-COMM
