@@ -1,9 +1,16 @@
-\import BIDsl
-\import interface
-\import derived_laws
-\import Order.PartialOrder
+\import Logic
+\import uPred
+\import cmra
 
--- Exercise 3.2 from Birkedal & Bizjak, "Lecture Notes on Iris" (Aug 2023):
+-- Exercise 3.2 from Birkedal & Bizjak (Aug 2023), proved at the uPred model
+-- level rather than abstractly over BIMixin. The model semantics:
+--
+--   (P ∗ Q)  at (n, a)  iff  ∃ a1 a2. a ≡ₙ a1 · a2 ∧ P(n, a1) ∧ Q(n, a2)
+--   (P ∧ Q)  at (n, a)  iff  P(n, a) ∧ Q(n, a)                  -- plain Sigma
+--   (∃x. Φx) at (n, a)  iff  ∃t. Φ t (n, a)                     -- truncated
+--
+-- So `\case` destructures separation and existentials directly; no abstract
+-- eliminators needed. Lemmas hold for any UCMRA M.
 --
 --   *-∃-COMM:  P * ∃x.Φ ⊣⊢ ∃x. P * Φ      (x ∉ FV(P))
 --   ∧-∃-COMM:  P ∧ ∃x.Φ ⊣⊢ ∃x. P ∧ Φ      (x ∉ FV(P))
@@ -12,45 +19,43 @@
 -- *-∃-COMM
 -- ============================================================================
 
--- Wand-trick direction: P * ∃a. Φa  |-  ∃a. P*Φa
-\lemma sep_exist_comm {B : BIMixin} {A : \Set} (P : B.E) (Phi : A -> B.E)
-  : (P * ∃ (a : A) (Phi a)) |- ∃ (a : A) (P * Phi a) =>
-  \let
-    | goal : B.E => ∃ (a : A) (P * Phi a)
-    | step (a : A) : Phi a |- (P -* goal) =>
-        wand_intro_lemma (Phi a) P goal
-          (B.<=-transitive (sep_comm_lemma (Phi a) P)
-                           (exist_intro_lemma (\lam a' => P * Phi a') a))
-    | lifted : (∃ (a : A) (Phi a)) |- (P -* goal) =>
-        exist_elim_lemma Phi (P -* goal) step
-  \in B.<=-transitive (sep_mono_r lifted) (wand_elim_lemma P goal)
+\lemma sep_exist_comm {M : UCMRA} {A : \Type} (P : ProperUPred M) (Phi : A -> ProperUPred M)
+  : properUPred_ent (mkProperSep P (mkProperExist A Phi))
+                    (mkProperExist A (\lam a => mkProperSep P (Phi a)))
+  => \lam n r hv hsep =>
+      \case hsep \with {
+        | inP (r1, r2, dist, hp, hexists) => \case hexists \with {
+          | inP (a, hphi) => inP (a, inP (r1, r2, dist, hp, hphi))
+        }
+      }
 
--- Easy direction: ∃a. P*Φa  |-  P * ∃a. Φa
-\lemma sep_exist_comm_rev {B : BIMixin} {A : \Set} (P : B.E) (Phi : A -> B.E)
-  : ∃ (a : A) (P * Phi a) |- (P * ∃ (a : A) (Phi a)) =>
-  exist_elim_lemma (\lam a => P * Phi a) (P * ∃ (a : A) (Phi a))
-    (\lam a => sep_mono_r (exist_intro_lemma Phi a))
+\lemma sep_exist_comm_rev {M : UCMRA} {A : \Type} (P : ProperUPred M) (Phi : A -> ProperUPred M)
+  : properUPred_ent (mkProperExist A (\lam a => mkProperSep P (Phi a)))
+                    (mkProperSep P (mkProperExist A Phi))
+  => \lam n r hv hexists =>
+      \case hexists \with {
+        | inP (a, hsep) => \case hsep \with {
+          | inP (r1, r2, dist, hp, hphi) =>
+              inP (r1, r2, dist, hp, inP (a, hphi))
+        }
+      }
 
 -- ============================================================================
 -- ∧-∃-COMM
 -- ============================================================================
 
--- Impl-trick direction: P ∧ ∃a. Φa  |-  ∃a. P∧Φa
-\lemma and_exist_comm {B : BIMixin} {A : \Set} (P : B.E) (Phi : A -> B.E)
-  : (P && ∃ (a : A) (Phi a)) |- ∃ (a : A) (P && Phi a) =>
-  \let
-    | goal : B.E => ∃ (a : A) (P && Phi a)
-    | step (a : A) : Phi a |- (P ->> goal) =>
-        impl_intro_r_lemma (Phi a) P goal
-          (B.<=-transitive and_comm (exist_intro_lemma (\lam a' => P && Phi a') a))
-    | lifted : (∃ (a : A) (Phi a)) |- (P ->> goal) =>
-        exist_elim_lemma Phi (P ->> goal) step
-  \in B.<=-transitive (and_mono (B.<=-refl {P}) lifted) impl_elim_r
+\lemma and_exist_comm {M : UCMRA} {A : \Type} (P : ProperUPred M) (Phi : A -> ProperUPred M)
+  : properUPred_ent (mkProperAnd P (mkProperExist A Phi))
+                    (mkProperExist A (\lam a => mkProperAnd P (Phi a)))
+  => \lam n r hv (hp, hexists) =>
+      \case hexists \with {
+        | inP (a, hphi) => inP (a, (hp, hphi))
+      }
 
--- Easy direction: ∃a. P∧Φa  |-  P ∧ ∃a. Φa
-\lemma and_exist_comm_rev {B : BIMixin} {A : \Set} (P : B.E) (Phi : A -> B.E)
-  : ∃ (a : A) (P && Phi a) |- (P && ∃ (a : A) (Phi a)) =>
-  and_intro_lemma (∃ (a : A) (P && Phi a)) P (∃ (a : A) (Phi a))
-    (exist_elim_lemma (\lam a => P && Phi a) P
-       (\lam a => and_elim_l_lemma P (Phi a)))
-    (exist_mono (\lam a => and_elim_r_lemma P (Phi a)))
+\lemma and_exist_comm_rev {M : UCMRA} {A : \Type} (P : ProperUPred M) (Phi : A -> ProperUPred M)
+  : properUPred_ent (mkProperExist A (\lam a => mkProperAnd P (Phi a)))
+                    (mkProperAnd P (mkProperExist A Phi))
+  => \lam n r hv hexists =>
+      \case hexists \with {
+        | inP (a, (hp, hphi)) => (hp, inP (a, hphi))
+      }
