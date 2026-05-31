@@ -1,15 +1,16 @@
 \import BIDsl
+\import BIProof
 \import interface
-\import derived_laws
-\import Order.PartialOrder
 
 -- Exercise 4.2 (p. 13). Prove
 --
 --   S ⊢ ({P} e {v.Q}  ⇒  ∀R : Prop, {P * R} e {v.Q * R}).
 --
 -- Stated against an arbitrary BIMixin with `ht` and `Ht-frame` as parameters
--- (so the proof is pure structural reasoning: ⇒-intro, ∀-intro, ∧-elim).
--- The ∀ binder uses the BIDsl variadic syntax (no \lam needed).
+-- so the proof is pure structural reasoning. The whole thing collapses to:
+--   impl-intro: drop ht P e Phi to the left of ⊢
+--   fa-intro:   bind ∀ R
+--   ht_frame:   apply the frame rule to the hypothesis (and-snd)
 
 \lemma exercise_4_2
   {B : BIMixin}
@@ -21,9 +22,4 @@
      -> S' |- ht (P' * R') e' (\lam v => Phi' v * R'))
   (S P : B.E) (e : Expr) (Phi : Val -> B.E)
   : S |- (ht P e Phi ->> ∀ (R : B.E) (ht (P * R) e (\lam v => Phi v * R)))
-  =>
-    impl_intro_r_lemma S (ht P e Phi)
-      (∀ (R : B.E) (ht (P * R) e (\lam v => Phi v * R)))
-    (forall_intro_lemma {B} {B.E} (S && ht P e Phi)
-       (\lam (R : B.E) => ht (P * R) e (\lam v => Phi v * R))
-       (\lam R => ht_frame (and_elim_r_lemma S (ht P e Phi))))
+  => impl-intro (fa-intro (\lam R => ht_frame {_} {_} {R} and-snd))

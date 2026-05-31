@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * `bi-prove (\lam hyp => body)` →
- *   \lam n r hv hyp => body'
+ *   \lam n a hv hyp => body'
  *
  * Two transformations:
  *   (1) Outer-binder boilerplate: introduces fresh n, r, hv around the user's
@@ -77,13 +77,16 @@ public class BiProveMeta extends BaseMetaDefinition implements MetaResolver {
       return null;
     }
 
+    // Synthesise the (n, a, hv) outer binders that every uPred proof
+    // begins with. Names match the IRIS-lib convention (see ProperUPred
+    // / lib/heap.ard) so the body can reference them directly.
     ArendRef nRef  = factory.local("n");
-    ArendRef rRef  = factory.local("r");
+    ArendRef aRef  = factory.local("a");
     ArendRef hvRef = factory.local("hv");
 
     List<ConcreteParameter> allParams = new ArrayList<>(3 + lam.getParameters().size());
     allParams.add(factory.param(true, nRef));
-    allParams.add(factory.param(true, rRef));
+    allParams.add(factory.param(true, aRef));
     allParams.add(factory.param(true, hvRef));
     allParams.addAll(lam.getParameters());
 

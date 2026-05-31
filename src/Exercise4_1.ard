@@ -1,3 +1,4 @@
+\import BIDsl
 \import Logic
 \import cmra
 \import lang
@@ -6,38 +7,26 @@
 \import uPred
 \import weakestpre
 
--- Exercise 4.1: counterexample to Ht-frame-invalid.
---
--- The lecture notes (p. 13, Figure 5) flag the rule
+-- Exercise 4.1: counterexample to the unsound rule Ht-frame-invalid
+-- (Birkedal & Bizjak, p. 13, Figure 5):
 --
 --     Ht-frame-invalid       S ⊢ {P} e {v.Q}
 --                       ───────────────────────────
 --                         S ⊢ {P ∧ R} e {v.Q ∧ R}
 --
--- as unsound and ask for a counterexample. We formalise the standard one:
+-- We instantiate with P = R = pointsTo l 0, Q = pointsTo l 1, e = ℓ ← 1
+-- and use:
+--   (1) wp_store          — operational soundness of store
+--   (2) Ht-frame-invalid  — taken as a hypothesis (the unsound rule)
+--   (3) pointsTo_and_neq  — ∧-version of points-to non-duplication
+-- to derive
+--     pointsTo l 0  ⊢  wp (ℓ ← 1) (λ_. False)
+-- which is operationally absurd (the store always succeeds with heap
+-- [ℓ ↦ 1], so the post can't be False); adequacy is left out of scope.
 --
---     P := pointsTo l 0,   e := ℓ ← 1,   Q := pointsTo l 1,   R := pointsTo l 0.
---
--- The chain of reasoning:
---
---   1. wp_store gives  pointsTo l 0 ⊢ wp (ℓ ← 1) (λ_. pointsTo l 1).
---   2. Ht-frame-invalid with R = pointsTo l 0:
---        pointsTo l 0 ∧ pointsTo l 0 ⊢ wp (ℓ ← 1) (λ_. pointsTo l 1 ∧ pointsTo l 0).
---   3. Property (2) for distinct values:
---        pointsTo l 1 ∧ pointsTo l 0 ⊢ False.
---      Pushing through wp via wp_post_mono:
---        pointsTo l 0 ∧ pointsTo l 0 ⊢ wp (ℓ ← 1) (λ_. False).
---   4. (∧-idempotence on the LHS gives the simpler triple pointsTo l 0 ⊢ ...)
---
--- That triple is operationally unsound — ℓ ← 1 always terminates safely with
--- heap [ℓ ↦ 1], so the postcondition cannot be False. Discharging this to an
--- actual `Empty` requires wp's adequacy theorem, which is out of scope here.
---
--- Two ingredients are not in the IRIS library and are passed as parameters:
---   (1) wp_frame_bad   — the bad frame rule itself (the hypothetical).
---   (2) pointsTo_and_neq — the ∧-version of property (2) for v0=0, v1=1.
---       (The IRIS lib ships heap_agree for the *-version; the ∧-version
---       needs essentially the same uPred-model argument but isn't there.)
+-- Two ingredients aren't in IRIS-lib and are passed as parameters:
+--   wp_frame_bad     — the bad frame rule itself.
+--   pointsTo_and_neq — same uPred-model argument as heap_agree but for ∧.
 
 \func v0 : Value => LitV (LitInt 0)
 \func v1 : Value => LitV (LitInt 1)
@@ -58,20 +47,13 @@
   : properUPred_ent {HeapCMRA Loc cnt Value}
     (pointsTo l v0)
     (wp (store_expr l) (\lam _ => mkProperPure Empty))
-  => \lam n a hv hP =>
-    \let
-      | h_store : properUPred_ent (pointsTo l v0) (wp (store_expr l) (\lam _ => pointsTo l v1))
-        => wp_store l v1 v0
-      | h_framed : properUPred_ent
-            (mkProperAnd (pointsTo l v0) (pointsTo l v0))
-            (wp (store_expr l) (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0)))
-        => wp_frame_bad (pointsTo l v0) (pointsTo l v0) (store_expr l)
-                        (\lam _ => pointsTo l v1) h_store
-      | h_collapse : properUPred_ent
-            (wp (store_expr l) (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0)))
-            (wp (store_expr l) (\lam _ => mkProperPure Empty))
-        => wp_post_mono (store_expr l)
-             (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
-             (\lam _ => mkProperPure Empty)
-             (\lam _ => pointsTo_and_neq)
-    \in h_collapse n a hv (h_framed n a hv (hP, hP))
+  => bi-prove (\lam hP =>
+       \let
+         | h_store => wp_store l v1 v0
+         | h_framed => wp_frame_bad (pointsTo l v0) (pointsTo l v0) (store_expr l)
+                                    (\lam _ => pointsTo l v1) h_store
+         | h_collapse => wp_post_mono (store_expr l)
+                          (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
+                          (\lam _ => mkProperPure Empty)
+                          (\lam _ => pointsTo_and_neq)
+       \in h_collapse n a hv (h_framed n a hv (hP, hP)))

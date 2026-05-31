@@ -42,6 +42,27 @@
   (h : R && P |- Q) : R |- (P ->> Q)
   => impl_intro_r_lemma R P Q h
 
+\lemma impl-elim {B : BIMixin} {S P Q : B.E}
+  (h1 : S |- (P ->> Q)) (h2 : S |- P) : S |- Q
+  => derived_laws.impl_elim h1 h2
+
+-- Forall (BI level): intro takes per-witness proof; elim instantiates.
+\lemma fa-intro {B : BIMixin} {A : \Set} {S : B.E} {Phi : A -> B.E}
+  (k : \Pi (a : A) -> S |- Phi a) : S |- ∀ (x : A) (Phi x)
+  => forall_intro_lemma S Phi k
+
+\lemma fa-elim {B : BIMixin} {A : \Set} {Phi : A -> B.E} (a : A)
+  : (∀ (x : A) (Phi x)) |- Phi a
+  => forall_elim_lemma Phi a
+
+-- Or: intro on either side, elim by case-split.
+\lemma or-intro-l {B : BIMixin} {P Q : B.E} : P |- (P || Q) => or_intro_l_lemma P Q
+\lemma or-intro-r {B : BIMixin} {P Q : B.E} : Q |- (P || Q) => or_intro_r_lemma P Q
+
+\func or-elim {B : BIMixin} {P Q R : B.E}
+  (hL : P |- R) (hR : Q |- R) : (P || Q) |- R
+  => or_elim_lemma P Q R hL hR
+
 -- And: split goal, extract halves, congruence, swap.
 \func and-split {B : BIMixin} {S P Q : B.E}
   (h1 : S |- P) (h2 : S |- Q) : S |- P && Q
@@ -56,10 +77,13 @@
 
 \lemma and-swap {B : BIMixin} {P Q : B.E} : P && Q |- Q && P => and_comm
 
--- Sep: congruence (mono) on both sides, commutativity.
+-- Sep: congruence (mono) on both sides, commutativity, associativity.
 \func sep-mono {B : BIMixin} {P P' Q Q' : B.E}
   (hL : P |- P') (hR : Q |- Q') : P * Q |- P' * Q'
   => sep_mono_lemma P P' Q Q' hL hR
 
 \lemma sep-swap {B : BIMixin} (P Q : B.E) : P * Q |- Q * P
   => sep_comm_lemma P Q
+
+\lemma sep-assoc {B : BIMixin} (P Q R : B.E) : (P * Q) * R |- P * (Q * R)
+  => sep_assoc_lemma P Q R
