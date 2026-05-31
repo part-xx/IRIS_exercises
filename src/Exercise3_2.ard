@@ -4,15 +4,10 @@
 \import uPred
 \import cmra
 
--- Exercise 3.2 from Birkedal & Bizjak (Aug 2023):
---
---   *-∃-COMM:  P * ∃x.Φ ⊣⊢ ∃x. P * Φ      (x ∉ FV(P))
---   ∧-∃-COMM:  P ∧ ∃x.Φ ⊣⊢ ∃x. P ∧ Φ      (x ∉ FV(P))
---
--- Statements use BI-level operators (*, ∧, ∃, |-). Proofs use bi-prove
--- which hides the (n, r, validN) boilerplate from the uPred model — the
--- user only writes `\lam hyp => body` with Arend-native \case for
--- destructuring the BI propositions' truncated existentials/separations.
+-- Exercise 3.2: BI notation in statements, native Arend pattern matching
+-- in proofs. bi-prove strips the (n, r, hv) lambda boilerplate from uPred
+-- model proofs; inP-wrapping on TruncP-truncated tuples and case patterns
+-- remains explicit.
 
 -- ============================================================================
 -- *-∃-COMM

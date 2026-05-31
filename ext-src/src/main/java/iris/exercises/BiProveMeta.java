@@ -22,13 +22,13 @@ import java.util.List;
  * `bi-prove (\lam hyp => body)` →
  *   \lam n r hv hyp => body
  *
- * Strips the boilerplate (n, r, validN) binders required by uPred-model
- * proofs. The user writes only the hypothesis binder; the meta inserts the
- * step-index, resource, and validity binders fresh in front.
- *
- * `body` may freely \case-pattern-match on hyp's truncated existential/
- * separating structure since hyp's type (e.g. `mkProperSep P Q .upred_holds n r`)
- * reduces to a `TruncP (\Sigma ...)` once n and r are concrete.
+ * Strips the (n, r, validN) binders required by uPred-model proofs so
+ * the user only writes the hypothesis binder. The body's type
+ * (e.g. `mkProperSep P Q .upred_holds n r`) reduces to `TruncP (\Sigma ...)`
+ * once n and r are concrete, so the body can `\case` on the truncated
+ * existential/separation structure with native Arend patterns
+ * (wrapping with `inP` where TruncP is involved — that wrapping is NOT
+ * stripped by this meta; an inP-aware variant would be a separate pass).
  */
 public class BiProveMeta extends BaseMetaDefinition implements MetaResolver {
   @Override
@@ -52,27 +52,21 @@ public class BiProveMeta extends BaseMetaDefinition implements MetaResolver {
           "bi-prove expects a lambda \\lam hyp => body", arg));
       return null;
     }
-
-    // Flatten the user's lambda parameters — these become the "hypothesis"
-    // parameter(s); pattern destructuring (\lam (hp, hq) => …) carries through
-    // because we just re-use the same ConcreteParameters.
-    List<? extends ConcreteParameter> userParams = lam.getParameters();
-    if (userParams.isEmpty()) {
+    if (lam.getParameters().isEmpty()) {
       resolver.getErrorReporter().report(new TypecheckingError(
           "bi-prove's lambda must bind at least one hypothesis", arg));
       return null;
     }
 
-    // Fresh binders for n, r, hv.
     ArendRef nRef  = factory.local("n");
     ArendRef rRef  = factory.local("r");
     ArendRef hvRef = factory.local("hv");
 
-    List<ConcreteParameter> allParams = new ArrayList<>(3 + userParams.size());
+    List<ConcreteParameter> allParams = new ArrayList<>(3 + lam.getParameters().size());
     allParams.add(factory.param(true, nRef));
     allParams.add(factory.param(true, rRef));
     allParams.add(factory.param(true, hvRef));
-    allParams.addAll(userParams);
+    allParams.addAll(lam.getParameters());
 
     ConcreteExpression wrapped = factory.lam(allParams, lam.getBody());
     return resolver.resolve(wrapped);
