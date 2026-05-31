@@ -21,29 +21,35 @@
 --   (1) wp_store          — operational soundness of store (in IRIS-lib)
 --   (2) wp_frame_bad      — the unsound rule (axiom-hole in MissingLemmas)
 --   (3) pointsTo_and_neq  — ∧-version of points-to non-duplication
---                           (provable hole in MissingLemmas)
+--                           (provable hole in MissingLemmas), specialised
+--                           here by `v0_neq_v1`.
 -- we derive
 --     pointsTo l 0  ⊢  wp (ℓ ← 1) (λ_. False)
 -- which is operationally absurd (the store always succeeds with heap
 -- [ℓ ↦ 1], so the post can't be False).  Discharging to an actual `Empty`
--- would need wp's adequacy theorem, which is out of scope.
+-- would need wp's adequacy theorem (out of scope).
+
+-- Exercise-local concrete values (not lifted to MissingLemmas — they're
+-- specific to this counterexample, not part of the missing-rules surface).
+\func v0 : Value => LitV (LitInt 0)
+\func v1 : Value => LitV (LitInt 1)
+
+\func v0_neq_v1 : Not (v1 = v0) => \case __ \with {}
 
 \func store_expr (l : Loc) : Expr =>
-  Store (Val (LitV (LitLoc l))) (Val v1_lit)
+  Store (Val (LitV (LitLoc l))) (Val v1)
 
--- BI instance fixed by the post-condition's CMRA, so the proof reads in
--- the BIDsl notation (`|-`, `False`) instead of the model machinery.
 \lemma counterexample {cnt : Countable Loc} (l : Loc)
-  : pointsTo l v0_lit |- wp (store_expr l) (\lam _ => False)
+  : pointsTo l v0 |- wp (store_expr l) (\lam _ => False)
   => bi-prove (\lam hP =>
        \let
-         | h_store    => wp_store l v1_lit v0_lit
+         | h_store    => wp_store l v1 v0
          | h_framed   => wp_frame_bad
-                           (pointsTo l v0_lit) (pointsTo l v0_lit)
-                           (store_expr l) (\lam _ => pointsTo l v1_lit)
+                           (pointsTo l v0) (pointsTo l v0)
+                           (store_expr l) (\lam _ => pointsTo l v1)
                            h_store
          | h_collapse => wp_post_mono (store_expr l)
-                          (\lam _ => mkProperAnd (pointsTo l v1_lit) (pointsTo l v0_lit))
+                          (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
                           (\lam _ => mkProperPure Empty)
-                          (\lam _ => pointsTo_and_neq)
+                          (\lam _ => pointsTo_and_neq v0_neq_v1)
        \in h_collapse n a hv (h_framed n a hv (hP, hP)))
