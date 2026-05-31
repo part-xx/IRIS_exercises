@@ -33,6 +33,16 @@ public class IrisExtension implements ArendExtension {
     return factory.metaDef(ref, Collections.emptyList(), null);
   }
 
+  /** Register a meta with a primary ASCII name and a unicode alias (e.g. "Exists" / "∃"). */
+  private ConcreteMetaDefinition makeAliasedDef(ModulePath modulePath, String name, String alias,
+                                                 MetaDefinition definition) {
+    MetaResolver resolver = definition instanceof MetaResolver ? (MetaResolver) definition : null;
+    MetaRef ref = factory.metaRef(
+        factory.moduleRef(modulePath), name, Precedence.DEFAULT,
+        alias, Precedence.DEFAULT, resolver, new TrivialMetaTypechecker(definition));
+    return factory.metaDef(ref, Collections.emptyList(), null);
+  }
+
   @Override
   public void declareDefinitions(@NotNull DefinitionContributor contributor) {
     ModulePath progMod = new ModulePath("Program");
@@ -52,5 +62,14 @@ public class IrisExtension implements ArendExtension {
         makeDef(progMod, "programV", new ProgramVMeta()));
     contributor.declare(text("Phase 3k: progE expr — translate Arend \\let / \\case inside expr to HeapLang App+Lam / Case, no enclosing binder."),
         makeDef(progMod, "progE", new ProgEMeta()));
+
+    // BI DSL: variadic Exists / Forall with typed-binder syntax (no \\lam).
+    // Primary names are ASCII; ∃ / ∀ are aliases (mirrors arend-lib's pattern
+    // where Arend's parser doesn't accept unicode-only primary identifiers).
+    ModulePath biMod = new ModulePath("BIDsl");
+    contributor.declare(text("BI exists: `∃ (x : T) ... body` → exists T (\\lam x => ... body)."),
+        makeAliasedDef(biMod, "BIExists", "∃", new ExistsMeta()));
+    contributor.declare(text("BI forall: `∀ (x : T) ... body` → forall T (\\lam x => ... body)."),
+        makeAliasedDef(biMod, "BIForall", "∀", new ForallMeta()));
   }
 }

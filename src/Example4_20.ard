@@ -1,8 +1,9 @@
 \import IsList
-\import PLNotation
+\import PLExpr
+\import Program
 \import lang
 
--- Example 4.20, using the PLNotation \metas. Compare with the lecture:
+-- Example 4.20 — the lecture's incrementing list-walker:
 --
 --   rec inc l := match l with
 --                  inj₁ x₁ ⇒ ()
@@ -11,13 +12,19 @@
 --                            x₂ ← (h + 1, t);
 --                            inc t
 --                end
+--
+-- Written in our DSL: bare-identifier binders via recP/program,
+-- Arend-native \let and \case translated to HeapLang App+Lam / Case
+-- by the meta's AST walker.
 
 \func inc : Expr =>
-  rec' "inc" "l" (
-    case' (Var "l")
-      "_" unitE
-      "x" (
-        let' "h" (fst' (!' (Var "x")))
-        (let' "t" (snd' (!' (Var "x")))
-          (seq' (Var "x" <-' pair' (Var "h" +' int 1) (Var "t"))
-                (Var "inc" $' Var "t")))))
+  recP inc (\lam l =>
+    \case l \with {
+      | _ => unitE
+      | x =>
+        \let
+          | ptr => ! x
+          | h   => fstE ptr
+          | t   => sndE ptr
+        \in (x <- pairE (h + 1) t) >> (inc @ t)
+    })

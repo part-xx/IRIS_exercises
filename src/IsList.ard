@@ -1,3 +1,4 @@
+\import BIDsl
 \import Data.List
 \import Paths
 \import interface
@@ -10,9 +11,8 @@
 --   isList l []        ≡  l = inj₁ ()
 --   isList l (x :: xs) ≡  ∃ hd, l'. l = inj₂(hd) ∗ hd ↦ (x, l') ∗ isList l' xs
 --
--- Stated at the BI level using `pure`, `exists`, `*` from interface.ard
--- (the BIBase abstract operators). Reads as the lecture notes, modulo the
--- explicit `pure` wrapper around the equality.
+-- Uses the BI DSL's variadic ∃ — last arg is the body, earlier args are
+-- typed binders `(name : Type)`. No \lam needed.
 
 \func nilV : Value => InjLV (LitV LitUnit)
 \func consV (hd : Loc) : Value => InjRV (LitV (LitLoc hd))
@@ -20,6 +20,5 @@
 \func isList {cnt : Countable Loc} (l : Value) (xs : List Value)
   : ProperUPred (HeapCMRA Loc cnt Value) \elim xs
   | nil      => pure (l = nilV)
-  | :: x xs' => exists Loc (\lam hd =>
-                  exists Value (\lam l' =>
-                    pure (l = consV hd) * pointsTo hd (PairV x l') * isList l' xs'))
+  | :: x xs' => ∃ (hd : Loc) (l' : Value)
+                  (pure (l = consV hd) * pointsTo hd (PairV x l') * isList l' xs')
