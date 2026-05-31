@@ -44,10 +44,7 @@
   => bi-prove (\lam hP =>
        \let
          | h_store    => wp_store l v1 v0
-         | h_framed   => wp_frame_bad
-                           (pointsTo l v0) (pointsTo l v0)
-                           (store_expr l) (\lam _ => pointsTo l v1)
-                           h_store
+         | h_framed   => wp_frame_bad (pointsTo l v0) h_store
          | h_collapse => wp_post_mono (store_expr l)
                           (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
                           (\lam _ => mkProperPure Empty)

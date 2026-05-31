@@ -21,6 +21,16 @@
 -- as goals (and, for the unsound axiom, are never to be filled).
 
 -- ============================================================================
+-- Carrier shorthands.  HeapCMRA Loc cnt Value and its underlying gmap-CMRA
+-- appear repeatedly below; HeapM / HeapG keep the signatures readable.
+-- Matches the `\let M => …, G => …` convention used inside upstream's
+-- heap_agree proof body.
+-- ============================================================================
+
+\func HeapM (cnt : Countable Loc) : UCMRA => HeapCMRA Loc cnt Value
+\func HeapG (cnt : Countable Loc) : UCMRA => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))
+
+-- ============================================================================
 -- AXIOM (unsound).  wp_frame_bad — the rule "Ht-frame-invalid" from
 -- Birkedal & Bizjak p. 13, Figure 5.  Deliberately stated and never proven;
 -- the point of Exercise 4.1 is to derive operational absurdity from it.
@@ -28,22 +38,12 @@
 
 \func wp_frame_bad
   {cnt : Countable Loc}
-  (P R : ProperUPred (HeapCMRA Loc cnt Value))
-  (e : Expr)
-  (Phi : Value -> ProperUPred (HeapCMRA Loc cnt Value))
-  (h : properUPred_ent P (wp e Phi))
-  : properUPred_ent (mkProperAnd P R) (wp e (\lam v => mkProperAnd (Phi v) R))
+  {P : ProperUPred (HeapM cnt)} (R : ProperUPred (HeapM cnt))
+  {e : Expr}
+  {Phi : Value -> ProperUPred (HeapM cnt)}
+  (h : P |- wp e Phi)
+  : (P && R) |- wp e (\lam v => Phi v && R)
   => {?}
-
--- ============================================================================
--- Carrier shorthands.  HeapCMRA Loc cnt Value and its underlying gmap-CMRA
--- appear repeatedly in the helper / proof below; HeapM / HeapG keep the
--- model-level signatures readable.  Matches the `\let M => …, G => …`
--- convention used inside upstream's heap_agree proof body.
--- ============================================================================
-
-\func HeapM (cnt : Countable Loc) : UCMRA => HeapCMRA Loc cnt Value
-\func HeapG (cnt : Countable Loc) : UCMRA => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Value))
 
 -- The "conflict fragment" at l: gmap-op of the two singleton fragments.
 -- At position l it collapses to `just exclInvalid`, which fails validN.
