@@ -1,0 +1,65 @@
+\import BIDsl
+\import interface
+\import derived_laws
+\import Order.PartialOrder
+
+-- Short-named combinator HOFs for abstract BI proofs.
+-- Each is a thin wrapper around the eliminators in interface.ard /
+-- derived_laws.ard with concise names so proofs read close to the
+-- textbook derivations. (Identifier alphabet rules out ∃ / ∧ in names,
+-- so combinators use ASCII names; the BI notation `*, &&, ->>, -*, ∃, ∀`
+-- still appears in the statement-level syntax via BIDsl.)
+
+-- Transitivity (infix) and reflexivity.
+\func \infixr 2 then {B : BIMixin} {P Q R : B.E}
+  (h1 : P |- Q) (h2 : Q |- R) : P |- R
+  => B.<=-transitive h1 h2
+
+\lemma refl {B : BIMixin} {P : B.E} : P |- P => B.<=-refl
+
+-- Exists: intro with witness, elim with continuation, mono on the body.
+\lemma ex-intro {B : BIMixin} {A : \Set} {S : B.E} {Phi : A -> B.E}
+  (a : A) (h : S |- Phi a) : S |- ∃ (x : A) (Phi x)
+  => h then exist_intro_lemma Phi a
+
+\lemma ex-elim {B : BIMixin} {A : \Set} {Phi : A -> B.E} {Q : B.E}
+  (k : \Pi (a : A) -> Phi a |- Q) : ∃ (x : A) (Phi x) |- Q
+  => exist_elim_lemma Phi Q k
+
+\lemma ex-mono {B : BIMixin} {A : \Set} {Phi Psi : A -> B.E}
+  (h : \Pi (a : A) -> Phi a |- Psi a) : ∃ (x : A) (Phi x) |- ∃ (x : A) (Psi x)
+  => exist_mono h
+
+-- Wand and impl: intro takes a continuation; elim is direct.
+\func wand-intro {B : BIMixin} {R P Q : B.E}
+  (h : R * P |- Q) : R |- (P -* Q)
+  => wand_intro_lemma R P Q h
+
+\lemma wand-elim {B : BIMixin} (P Q : B.E) : P * (P -* Q) |- Q
+  => wand_elim_lemma P Q
+
+\func impl-intro {B : BIMixin} {R P Q : B.E}
+  (h : R && P |- Q) : R |- (P ->> Q)
+  => impl_intro_r_lemma R P Q h
+
+-- And: split goal, extract halves, congruence, swap.
+\func and-split {B : BIMixin} {S P Q : B.E}
+  (h1 : S |- P) (h2 : S |- Q) : S |- P && Q
+  => and_intro_lemma S P Q h1 h2
+
+\lemma and-fst {B : BIMixin} {P Q : B.E} : P && Q |- P => and_elim_l_lemma P Q
+\lemma and-snd {B : BIMixin} {P Q : B.E} : P && Q |- Q => and_elim_r_lemma P Q
+
+\lemma and-mono {B : BIMixin} {P P' Q Q' : B.E}
+  (hL : P |- P') (hR : Q |- Q') : P && Q |- P' && Q'
+  => and_mono hL hR
+
+\lemma and-swap {B : BIMixin} {P Q : B.E} : P && Q |- Q && P => and_comm
+
+-- Sep: congruence (mono) on both sides, commutativity.
+\func sep-mono {B : BIMixin} {P P' Q Q' : B.E}
+  (hL : P |- P') (hR : Q |- Q') : P * Q |- P' * Q'
+  => sep_mono_lemma P P' Q Q' hL hR
+
+\lemma sep-swap {B : BIMixin} (P Q : B.E) : P * Q |- Q * P
+  => sep_comm_lemma P Q
