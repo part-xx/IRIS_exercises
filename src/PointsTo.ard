@@ -1,0 +1,55 @@
+\import Data.Maybe
+\import Logic
+\import Paths
+\import cmra
+\import interface
+\import lib.excl_cmra
+\import lib.gmap_cmra
+\import lib.heap
+\import ofe
+\import uPred
+
+-- Property (1) of the points-to predicate (Birkedal & Bizjak, page 13):
+--   ℓ ↦ v * ℓ ↦ v' ⊢ False     (the points-to predicate is not duplicable)
+--
+-- The IRIS library already ships `heap_exclusive` (lib/heap.ard) for the
+-- specialised case v = v'. The proof never uses that the two values agree —
+-- `excl_op` is constantly `exclInvalid` (excl_cmra.ard:121), so the same
+-- proof template generalises to arbitrary v1, v2.
+--
+-- Like `heap_exclusive`, this proof transitively depends on the still-open
+-- `heap_agree_gmap_valid` hole in upstream lib/heap.ard.
+\lemma pointsTo_exclusive {Loc : \Set} {cnt : Countable Loc} {Val : \Set}
+                          {l : Loc} {v1 v2 : Val}
+  : (pointsTo l v1 * pointsTo l v2) |- False {BIuPred (HeapCMRA Loc cnt Val)}
+  => \lam n a hv hsep =>
+      \let M => HeapCMRA Loc cnt Val
+           | G => GmapUCMRA Loc cnt (ExclUCMRA (DiscreteOFE Val))
+      \in \case hsep \with {
+        | inP (a1, a2, dist_a, hfrag1, hfrag2) =>
+          \let
+            | hv_op : M.validN n (M.op a1 a2) =>
+              M.cmra_validN_ne n a (M.op a1 a2) dist_a hv
+            | hv_gmap : G.validN n (G.op (gmap_singleton l (just (excl v1)))
+                                         (gmap_singleton l (just (excl v2))))
+            => heap_agree_gmap_valid n a1 a2 l v1 v2 hv_op hfrag1 hfrag2
+            | at_l : option_validN {ExclUCMRA (DiscreteOFE Val)} n
+                (glookup (G.op (gmap_singleton l (just (excl v1)))
+                               (gmap_singleton l (just (excl v2)))) l) =>
+              hv_gmap l
+            | at_l' : option_validN {ExclUCMRA (DiscreteOFE Val)} n
+                (option_op {ExclUCMRA (DiscreteOFE Val)}
+                    (glookup (gmap_singleton l (just (excl v1))) l)
+                    (glookup (gmap_singleton l (just (excl v2))) l)) =>
+              transport (option_validN {ExclUCMRA (DiscreteOFE Val)} n)
+                  (glookup_op (gmap_singleton l (just (excl v1)))
+                              (gmap_singleton l (just (excl v2))) l)
+                  at_l
+            | at_l'' : excl_validN n (excl_op (excl v1) (excl v2)) =>
+              transport2 (\lam x y => option_validN {ExclUCMRA (DiscreteOFE Val)} n
+                                        (option_op {ExclUCMRA (DiscreteOFE Val)} x y))
+                  (glookup_singleton_eq l (just (excl v1)))
+                  (glookup_singleton_eq l (just (excl v2)))
+                  at_l'
+          \in at_l''
+      }

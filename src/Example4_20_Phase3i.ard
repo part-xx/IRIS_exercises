@@ -1,0 +1,37 @@
+\import PLExpr
+\import Paths
+\import Program
+\import lang
+
+-- Example 4.20: `recP inc (\lam l => ...)` — recursive function with
+-- the self-name as a separate bare identifier, matching the lecture's
+-- `rec inc l := ...` more closely.
+
+\func inc_phase3i : Expr =>
+  recP inc (\lam l =>
+    \case l \with {
+      | _ => unitE
+      | x =>
+        \let
+          | ptr => ! x
+          | h   => fstE ptr
+          | t   => sndE ptr
+        \in (x <- pairE (h + 1) t) >> (inc @ t)
+    })
+
+\func inc_phase3i_check
+  : inc_phase3i = Rec "inc" "l"
+      (Case (Var "l")
+        (Lam "_" (Val (LitV LitUnit)))
+        (Lam "x"
+          (App (Lam "ptr"
+            (App (Lam "h"
+              (App (Lam "t"
+                (App (Lam "_"
+                  (App (Var "inc") (Var "t")))
+                  (Store (Var "x")
+                    (Pair (Add (Var "h") (Val (LitV (LitInt 1)))) (Var "t")))))
+                (Snd (Var "ptr"))))
+              (Fst (Var "ptr"))))
+            (Load (Var "x")))))
+  => idp

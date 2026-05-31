@@ -1,0 +1,37 @@
+\import interface
+\import derived_laws
+\import Order.PartialOrder
+
+-- Exercise 4.2 (p. 13). Prove
+--
+--   S ⊢ ({P} e {v.Q}  ⇒  ∀R : Prop, {P * R} e {v.Q * R}).
+--
+-- The lecture notes treat Hoare triples as primitive BI propositions and
+-- list Ht-frame (Figure 5) as an axiom. So we stay faithful to that level
+-- of abstraction: take an arbitrary BIMixin instance, an opaque Hoare-triple
+-- predicate `ht`, and Ht-frame itself as a hypothesis. The internalisation
+-- is then pure structural reasoning with ⇒-intro, ∀-intro, ∧-elim — nothing
+-- about the operational model.
+
+\lemma exercise_4_2
+  {B : BIMixin}
+  {Expr Val : \Type}
+  -- Hoare triples as a primitive BI predicate.
+  (ht : B.E -> Expr -> (Val -> B.E) -> B.E)
+  -- Ht-frame as a meta-level rule (Figure 5).
+  (ht_frame :
+    \Pi {S' P' R' : B.E} {e' : Expr} {Phi' : Val -> B.E}
+     -> S' |- ht P' e' Phi'
+     -> S' |- ht (P' * R') e' (\lam v => Phi' v * R'))
+  -- The exercise's parameters: S, P, e, Φ are arbitrary; R is what we quantify over.
+  (S P : B.E) (e : Expr) (Phi : Val -> B.E)
+  : S |- (ht P e Phi ->> B.bi_forall B.E (\lam (R : B.E) => ht (P * R) e (\lam v => Phi v * R)))
+  =>
+    -- ⇒-intro: reduce  S ⊢ A ⇒ B  to  S ∧ A ⊢ B.
+    impl_intro_r_lemma S (ht P e Phi)
+      (B.bi_forall B.E (\lam (R : B.E) => ht (P * R) e (\lam v => Phi v * R)))
+    -- ∀-intro: reduce  S ∧ A ⊢ ∀R. C R  to  ∀R, S ∧ A ⊢ C R.
+    (forall_intro_lemma {B} {B.E} (S && ht P e Phi)
+       (\lam (R : B.E) => ht (P * R) e (\lam v => Phi v * R))
+       -- For each R, apply Ht-frame to the extracted hypothesis ht P e Phi.
+       (\lam R => ht_frame (and_elim_r_lemma S (ht P e Phi))))

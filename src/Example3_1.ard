@@ -1,0 +1,28 @@
+\import interface
+\import derived_laws
+\import Order.PartialOrder
+
+-- Example 3.1 from Birkedal & Bizjak, "Lecture Notes on Iris" (Aug 2023):
+--   P * (Q ∨ R) ⊣⊢ P * Q ∨ P * R
+-- formalised against the BIMixin axioms in the IRIS library.
+
+-- Right-to-left direction: immediate by monotonicity of * and ∨-introduction.
+\lemma sep_or_dist_rev {B : BIMixin} {P Q R : B.E}
+  : ((P * Q) || (P * R)) |- (P * (Q || R)) =>
+  or_elim_lemma (P * Q) (P * R) (P * (Q || R))
+    (sep_mono_r (or_intro_l_lemma Q R))
+    (sep_mono_r (or_intro_r_lemma Q R))
+
+-- Left-to-right direction: the wand trick from the PDF.
+\lemma sep_or_dist {B : BIMixin} {P Q R : B.E}
+  : (P * (Q || R)) |- ((P * Q) || (P * R)) =>
+  \let
+    | wandQ : Q |- (P -* ((P * Q) || (P * R))) =>
+        wand_intro_lemma Q P ((P * Q) || (P * R))
+          (B.<=-transitive (sep_comm_lemma Q P) (or_intro_l_lemma (P * Q) (P * R)))
+    | wandR : R |- (P -* ((P * Q) || (P * R))) =>
+        wand_intro_lemma R P ((P * Q) || (P * R))
+          (B.<=-transitive (sep_comm_lemma R P) (or_intro_r_lemma (P * Q) (P * R)))
+    | wandQR : (Q || R) |- (P -* ((P * Q) || (P * R))) =>
+        or_elim_lemma Q R (P -* ((P * Q) || (P * R))) wandQ wandR
+  \in B.<=-transitive (sep_mono_r wandQR) (wand_elim_lemma P ((P * Q) || (P * R)))

@@ -1,0 +1,23 @@
+\import IsList
+\import PLNotation
+\import lang
+
+-- Example 4.20, using the PLNotation \metas. Compare with the lecture:
+--
+--   rec inc l := match l with
+--                  inj₁ x₁ ⇒ ()
+--                | inj₂ x₂ ⇒ let h := π₁ !x₂ in
+--                            let t := π₂ !x₂ in
+--                            x₂ ← (h + 1, t);
+--                            inc t
+--                end
+
+\func inc : Expr =>
+  rec' "inc" "l" (
+    case' (Var "l")
+      "_" unitE
+      "x" (
+        let' "h" (fst' (!' (Var "x")))
+        (let' "t" (snd' (!' (Var "x")))
+          (seq' (Var "x" <-' pair' (Var "h" +' int 1) (Var "t"))
+                (Var "inc" $' Var "t")))))

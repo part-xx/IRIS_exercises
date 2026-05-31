@@ -1,0 +1,39 @@
+\import Data.Bool
+\import lang
+
+-- Phase 3g: cleaner DSL helpers for λref,conc.
+-- Uses a ToExpr type class to lift Nat / Int literals into Expr automatically,
+-- so the user can write `h + 1` instead of `h +' lit 1`.
+
+-- Things that can be lifted into Expr (heap-language values).
+\class ToExpr (A : \Type)
+  | toExpr : A -> Expr
+
+\instance ToExpr_Expr : ToExpr Expr
+  | toExpr e => e
+\instance ToExpr_Int : ToExpr Int
+  | toExpr n => Val (LitV (LitInt n))
+\instance ToExpr_Nat : ToExpr Nat
+  | toExpr n => Val (LitV (LitInt (pos n)))
+
+-- Named atoms.
+\func unitE : Expr            => Val (LitV LitUnit)
+\func boolE (b : Bool) : Expr => Val (LitV (LitBool b))
+\func locE (l : Loc) : Expr   => Val (LitV (LitLoc l))
+\func varE (x : String) : Expr => Var x
+
+-- Polymorphic binary operators — accept Expr/Int/Nat on either side.
+\func \infixl 6 + {A B : \Type} (a : A) (b : B) {tcA : ToExpr A} {tcB : ToExpr B} : Expr
+  => Add (toExpr a) (toExpr b)
+\func \infixl 7 * {A B : \Type} (a : A) (b : B) {tcA : ToExpr A} {tcB : ToExpr B} : Expr
+  => Mul (toExpr a) (toExpr b)
+
+-- Pair / projections / app / load / store / seq — work on Exprs only.
+\func \infixl 7 <- (l v : Expr) : Expr      => Store l v
+\func \infix 9 ! (e : Expr) : Expr          => Load e
+\func \infixl 9 @ (f a : Expr) : Expr       => App f a
+\func \infixr 2 >> (e1 e2 : Expr) : Expr    => App (Lam "_" e2) e1
+
+\func fstE (e : Expr) : Expr                => Fst e
+\func sndE (e : Expr) : Expr                => Snd e
+\func pairE (e1 e2 : Expr) : Expr           => Pair e1 e2

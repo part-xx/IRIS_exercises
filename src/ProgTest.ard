@@ -1,0 +1,63 @@
+\import Program
+\import lang
+\import Paths
+
+-- Phase 1 sanity.
+\func test_progTest : Nat => progTest 42
+
+-- Phase 3a — single-binder program.
+\func test_id : Expr => program (\lam x => x)
+\func test_id_value : test_id = Lam "x" (Var "x") => idp
+
+\func test_omega : Expr => program (\lam x => App x x)
+\func test_omega_value : test_omega = Lam "x" (App (Var "x") (Var "x")) => idp
+
+-- Phase 3b — multi-parameter program → nested Lams.
+\func test_two : Expr => program (\lam x y => App x y)
+\func test_two_value : test_two = Lam "x" (Lam "y" (App (Var "x") (Var "y"))) => idp
+
+\func test_three : Expr => program (\lam f x y => App (App f x) y)
+\func test_three_value
+  : test_three = Lam "f" (Lam "x" (Lam "y" (App (App (Var "f") (Var "x")) (Var "y"))))
+  => idp
+
+-- Phase 3b — letP : value, body-lambda → App (Lam name body) value.
+\func test_let : Expr => letP (Val (LitV (LitInt 5))) (\lam y => App y y)
+\func test_let_value
+  : test_let = App (Lam "y" (App (Var "y") (Var "y"))) (Val (LitV (LitInt 5)))
+  => idp
+
+-- letP composes — nested let bindings.
+\func test_let_nested : Expr =>
+  letP (Val (LitV (LitInt 1))) (\lam x =>
+  letP x (\lam y => App x y))
+\func test_let_nested_value
+  : test_let_nested = App (Lam "x"
+                       (App (Lam "y" (App (Var "x") (Var "y"))) (Var "x")))
+                      (Val (LitV (LitInt 1)))
+  => idp
+
+-- Phase 3b/e — caseP with `\with { | leftPat => left | rightPat => right }`.
+\func test_case : Expr =>
+  caseP (Var "v") \with {
+    | u => u
+    | w => App w w
+  }
+\func test_case_value
+  : test_case = Case (Var "v")
+                  (Lam "u" (Var "u"))
+                  (Lam "w" (App (Var "w") (Var "w")))
+  => idp
+
+-- A small program combining everything: rec-style + let + case.
+\func combined : Expr =>
+  program (\lam f l =>
+    caseP l \with {
+      | _ => Val (LitV LitUnit)
+      | x => letP (Load x) (\lam pair => App f pair)
+    })
+\func combined_value
+  : combined = Lam "f" (Lam "l" (Case (Var "l")
+      (Lam "_" (Val (LitV LitUnit)))
+      (Lam "x" (App (Lam "pair" (App (Var "f") (Var "pair"))) (Load (Var "x"))))))
+  => idp

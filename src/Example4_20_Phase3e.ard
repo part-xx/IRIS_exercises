@@ -1,0 +1,36 @@
+\import PLExpr
+\import PLNotation
+\import Paths
+\import Program
+\import lang
+
+-- Example 4.20 using Arend-native \with-clause syntax for caseP.
+
+\func inc_phase3e : Expr =>
+  program (\lam inc l =>
+    caseP l \with {
+      | _ => unitE
+      | x =>
+        \let
+          | ptr => ! x
+          | h   => fst' ptr
+          | t   => snd' ptr
+        \in (x <-' pair' (h +' lit 1) t) >> (inc $$ t)
+    })
+
+\func inc_phase3e_check
+  : inc_phase3e = Lam "inc" (Lam "l"
+      (Case (Var "l")
+        (Lam "_" (Val (LitV LitUnit)))
+        (Lam "x"
+          (App (Lam "ptr"
+            (App (Lam "h"
+              (App (Lam "t"
+                (App (Lam "_"
+                  (App (Var "inc") (Var "t")))
+                  (Store (Var "x")
+                    (Pair (Add (Var "h") (Val (LitV (LitInt 1)))) (Var "t")))))
+                (Snd (Var "ptr"))))
+              (Fst (Var "ptr"))))
+            (Load (Var "x"))))))
+  => idp

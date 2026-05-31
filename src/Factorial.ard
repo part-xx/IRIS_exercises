@@ -1,0 +1,66 @@
+\import PLExpr
+\import Program
+\import lang
+
+-- Factorial, mirroring IRIS/src/example/fact.ard but written in our DSL.
+--
+-- Lecture-level pseudocode:
+--
+--   g       := let l = ref 1 in λk. fact k l
+--   fact n l := if n = 0 then !l
+--               else l := !l * n;
+--                    fact (n-1) l
+--
+-- λref,conc constructors used here that aren't in PLExpr yet — small wrappers:
+
+\func ifE (cond t f : Expr) : Expr => If cond t f
+\func isZeroE (e : Expr) : Expr     => IsZero e
+\func predE (e : Expr) : Expr       => Pred e
+\func allocE (e : Expr) : Expr      => Alloc e
+
+-- fact n l := if isZero n then !l else (l <- !l * n) ; fact (n-1) l.
+--
+-- recP wraps with Rec "fact" "n" (Lam "l" body). The body's bare `fact`,
+-- `n`, `l` are real Arend binders; the meta HOAS-substitutes them with the
+-- corresponding Var calls.
+\func fact_body : Expr =>
+  recP fact (\lam n l =>
+    ifE (isZeroE n)
+      (! l)
+      ((l <- ((! l) * n)) >> (fact @ predE n @ l)))
+
+-- g := (λl. λk. fact k l) (ref 1).
+--
+-- The outer λl must be a *value* (Val (LamV "l" …)) so the BetaS reduction
+-- can fire when applied to (ref 1). Our `program` meta produces an `Expr`
+-- Lam, which has no Lam→LamV reduction, so we wrap manually with LamV.
+-- The inner λk stays as an Expr-level Lam — it's returned to the caller,
+-- who would wrap it in Val (LamV …) at their site to apply it.
+-- Self-contained factorial: let fact = fact_body in (λl. λk. fact k l) (ref 1).
+-- progE walks the body and translates Arend's \let into HeapLang App+Lam.
+\func factorial_prog : Expr =>
+  progE (
+    \let fact => fact_body \in
+    programV (\lam l k => fact @ k @ l) @ allocE (lit 1))
+
+\import Paths
+
+-- Equality check against the lecture's lib encoding from IRIS/src/example/fact.ard.
+\func fact_body_check
+  : fact_body = Rec "fact" "n" (Lam "l"
+      (If (IsZero (Var "n"))
+          (Load (Var "l"))
+          (App (Lam "_" (App (App (Var "fact") (Pred (Var "n"))) (Var "l")))
+               (Store (Var "l")
+                      (Mul (Load (Var "l")) (Var "n"))))))
+  => idp
+
+\func factorial_prog_check
+  : factorial_prog
+      = App (Lam "fact"
+              (App (Val (LamV "l"
+                          (Lam "k"
+                            (App (App (Var "fact") (Var "k")) (Var "l")))))
+                   (Alloc (Val (LitV (LitInt 1))))))
+            fact_body
+  => idp

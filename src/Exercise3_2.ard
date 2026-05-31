@@ -1,0 +1,55 @@
+\import interface
+\import derived_laws
+\import Order.PartialOrder
+
+-- Exercise 3.2 from Birkedal & Bizjak, "Lecture Notes on Iris" (Aug 2023):
+--
+--   *-∃-COMM:  P * ∃x.Φ ⊣⊢ ∃x. P * Φ      (x ∉ FV(P))
+--   ∧-∃-COMM:  P ∧ ∃x.Φ ⊣⊢ ∃x. P ∧ Φ      (x ∉ FV(P))
+
+-- ============================================================================
+-- *-∃-COMM
+-- ============================================================================
+
+-- Wand-trick direction: P * ∃a. Φa  |-  ∃a. P*Φa
+\lemma sep_exist_comm {B : BIMixin} {A : \Type} (P : B.E) (Phi : A -> B.E)
+  : (P * exists A Phi) |- exists A (\lam a => P * Phi a) =>
+  \let
+    | goal : B.E => exists A (\lam a => P * Phi a)
+    | step (a : A) : Phi a |- (P -* goal) =>
+        wand_intro_lemma (Phi a) P goal
+          (B.<=-transitive (sep_comm_lemma (Phi a) P)
+                           (exist_intro_lemma (\lam a' => P * Phi a') a))
+    | lifted : (exists A Phi) |- (P -* goal) =>
+        exist_elim_lemma Phi (P -* goal) step
+  \in B.<=-transitive (sep_mono_r lifted) (wand_elim_lemma P goal)
+
+-- Easy direction: ∃a. P*Φa  |-  P * ∃a. Φa
+\lemma sep_exist_comm_rev {B : BIMixin} {A : \Type} (P : B.E) (Phi : A -> B.E)
+  : exists A (\lam a => P * Phi a) |- (P * exists A Phi) =>
+  exist_elim_lemma (\lam a => P * Phi a) (P * exists A Phi)
+    (\lam a => sep_mono_r (exist_intro_lemma Phi a))
+
+-- ============================================================================
+-- ∧-∃-COMM
+-- ============================================================================
+
+-- Impl-trick direction: P ∧ ∃a. Φa  |-  ∃a. P∧Φa
+\lemma and_exist_comm {B : BIMixin} {A : \Type} (P : B.E) (Phi : A -> B.E)
+  : (P && exists A Phi) |- exists A (\lam a => P && Phi a) =>
+  \let
+    | goal : B.E => exists A (\lam a => P && Phi a)
+    | step (a : A) : Phi a |- (P ->> goal) =>
+        impl_intro_r_lemma (Phi a) P goal
+          (B.<=-transitive and_comm (exist_intro_lemma (\lam a' => P && Phi a') a))
+    | lifted : (exists A Phi) |- (P ->> goal) =>
+        exist_elim_lemma Phi (P ->> goal) step
+  \in B.<=-transitive (and_mono (B.<=-refl {P}) lifted) impl_elim_r
+
+-- Easy direction: ∃a. P∧Φa  |-  P ∧ ∃a. Φa
+\lemma and_exist_comm_rev {B : BIMixin} {A : \Type} (P : B.E) (Phi : A -> B.E)
+  : exists A (\lam a => P && Phi a) |- (P && exists A Phi) =>
+  and_intro_lemma (exists A (\lam a => P && Phi a)) P (exists A Phi)
+    (exist_elim_lemma (\lam a => P && Phi a) P
+       (\lam a => and_elim_l_lemma P (Phi a)))
+    (exist_mono (\lam a => and_elim_r_lemma P (Phi a)))
