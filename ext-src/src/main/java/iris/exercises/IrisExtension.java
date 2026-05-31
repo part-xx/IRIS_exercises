@@ -79,5 +79,7 @@ public class IrisExtension implements ArendExtension {
     // fields (TruncP, inP) get resolved at library-load time.
     contributor.declare(text("bi-prove (\\lam hyp => body) → \\lam n r hv hyp => body — strips uPred boilerplate so the body just pattern-matches the BI assumption."),
         makeDef(biMod, "bi-prove", new BiProveMeta()));
+    contributor.declare(text("bi-case (\\case s \\with { | (pat) => body }) → \\case s \\with { | inP (pat) => body } — wraps tuple patterns with the TruncP `inP` constructor."),
+        makeDef(biMod, "bi-case", new BiCaseMeta()));
   }
 }

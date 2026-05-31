@@ -5,10 +5,10 @@
 \import cmra
 
 -- Exercise 3.2: BI notation in statements, native Arend pattern matching
--- in proofs. bi-prove strips the (n, r, hv) lambda boilerplate from uPred
--- model proofs; inP() on TruncP-truncated tuples and case patterns
--- remains explicit (auto-wrapping it was attempted but hit Arend
--- extension-system structural limits — see BiProveMeta javadoc).
+-- in proofs. `bi-prove` strips the (n, r, hv) lambda boilerplate;
+-- `bi-case` wraps tuple patterns with `inP` (use it where the scrutinee
+-- is `TruncP (...)`-typed, i.e. for `*` and `∃` destructuring).
+-- Plain `∧` destructuring uses native `\case` (its content is plain `\Sigma`).
 
 -- ============================================================================
 -- *-∃-COMM
@@ -18,25 +18,24 @@
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : (P * ∃ (a : A) (Phi a)) |- ∃ (a : A) (P * Phi a) =>
   bi-prove (\lam hsep =>
-    \case hsep \with {
-      | inP (r1, r2, dist, hp, hexists) => \case hexists \with {
-        | inP (a, hphi) => inP (a, inP (r1, r2, dist, hp, hphi))
-      }
-    })
+    bi-case (\case hsep \with {
+      | (r1, r2, dist, hp, hexists) => bi-case (\case hexists \with {
+        | (a, hphi) => inP (a, inP (r1, r2, dist, hp, hphi))
+      })
+    }))
 
 \lemma sep_exist_comm_rev {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : ∃ (a : A) (P * Phi a) |- P * ∃ (a : A) (Phi a) =>
   bi-prove (\lam hexists =>
-    \case hexists \with {
-      | inP (a, hsep) => \case hsep \with {
-        | inP (r1, r2, dist, hp, hphi) =>
-            inP (r1, r2, dist, hp, inP (a, hphi))
-      }
-    })
+    bi-case (\case hexists \with {
+      | (a, hsep) => bi-case (\case hsep \with {
+        | (r1, r2, dist, hp, hphi) => inP (r1, r2, dist, hp, inP (a, hphi))
+      })
+    }))
 
 -- ============================================================================
--- ∧-∃-COMM
+-- ∧-∃-COMM   (∧ is plain \Sigma, no bi-case wrapping on its destructure)
 -- ============================================================================
 
 \lemma and_exist_comm {M : UCMRA} {A : \Set}
@@ -44,15 +43,15 @@
   : (P && ∃ (a : A) (Phi a)) |- ∃ (a : A) (P && Phi a) =>
   bi-prove (\lam h_and =>
     \case h_and \with {
-      | (hp, hexists) => \case hexists \with {
-        | inP (a, hphi) => inP (a, (hp, hphi))
-      }
+      | (hp, hexists) => bi-case (\case hexists \with {
+        | (a, hphi) => inP (a, (hp, hphi))
+      })
     })
 
 \lemma and_exist_comm_rev {M : UCMRA} {A : \Set}
   (P : (BIuPred M).E) (Phi : A -> (BIuPred M).E)
   : ∃ (a : A) (P && Phi a) |- P && ∃ (a : A) (Phi a) =>
   bi-prove (\lam hexists =>
-    \case hexists \with {
-      | inP (a, (hp, hphi)) => (hp, inP (a, hphi))
-    })
+    bi-case (\case hexists \with {
+      | (a, (hp, hphi)) => (hp, inP (a, hphi))
+    }))

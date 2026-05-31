@@ -23,22 +23,8 @@ import java.util.List;
  *   \lam n r hv hyp => body
  *
  * Strips the (n, r, validN) binders required by uPred-model proofs so
- * the user only writes the hypothesis binder.
- *
- * KNOWN LIMITATION: doesn't auto-wrap `inP` on TruncP-truncated tuples
- * and case patterns. Attempted via @Dependency + DependencyMetaTypechecker
- * but hit two structural blockers:
- *   1) @Dependency name resolution requires the meta's containing module
- *      to import the names' source (Logic for TruncP/inP); registering
- *      the meta in a stand-alone module gives it empty scope, and adding
- *      an .ard file for the module shadows the Java-registered metas.
- *   2) Registering the meta under arend-lib's Logic module triggers
- *      IllegalArgumentException (can't extend another library's module).
- *
- * A proper fix would either: extend Arend's @Dependency to consult global
- * scope across libraries; create a stub .ard file that re-exports the
- * Java-side metas; or ship the meta inside a library that itself imports
- * arend-lib (so its module naturally has Logic in scope).
+ * the user only writes the hypothesis binder. Compose with `bi-case`
+ * for TruncP-pattern wrapping where needed.
  */
 public class BiProveMeta extends BaseMetaDefinition implements MetaResolver {
   @Override
