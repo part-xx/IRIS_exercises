@@ -32,16 +32,14 @@
   => {?}
 
 -- ============================================================================
--- LEMMA (provable, simply missing).  pointsTo_and_neq — the ∧-version of
--- the points-to non-duplication property.  IRIS-lib ships the *-version
--- (heap_exclusive / pointsTo_exclusive in PointsTo.ard); the ∧-version
--- follows by the same uPred-model argument but isn't there.
---
--- Stated abstractly over any two values v1 v2 with v1 ≠ v2.  Under shared
--- ownership, the two pointsTo facts force v1 = v2, contradicting hneq.
+-- LEMMA (provable, simply missing).  pointsTo_agree — under shared
+-- ownership (∧), two pointsTo facts at the same location force the values
+-- to be equal.  Standard IRIS lemma; relies on the gmap-side reasoning
+-- (a[l] is the unique singleton supporting each fragment), which is also
+-- still a hole in upstream lib/heap.ard.
 -- ============================================================================
 
-\lemma pointsTo_and_neq
-  {cnt : Countable Loc} {l : Loc} {v1 v2 : Value} (hneq : Not (v1 = v2))
-  : pointsTo l v1 && pointsTo l v2 |- False
+\lemma pointsTo_agree
+  {cnt : Countable Loc} {l : Loc} {v1 v2 : Value}
+  : pointsTo l v1 && pointsTo l v2 |- pure (v1 = v2)
   => {?}

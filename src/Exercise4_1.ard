@@ -20,9 +20,9 @@
 -- and using
 --   (1) wp_store          — operational soundness of store (in IRIS-lib)
 --   (2) wp_frame_bad      — the unsound rule (axiom-hole in MissingLemmas)
---   (3) pointsTo_and_neq  — ∧-version of points-to non-duplication
---                           (provable hole in MissingLemmas), specialised
---                           here by `v0_neq_v1`.
+--   (3) pointsTo_agree    — shared-ownership forces the values to agree
+--                           (hole in MissingLemmas); combined with
+--                           `v0_neq_v1` here to derive False.
 -- we derive
 --     pointsTo l 0  ⊢  wp (ℓ ← 1) (λ_. False)
 -- which is operationally absurd (the store always succeeds with heap
@@ -51,5 +51,5 @@
          | h_collapse => wp_post_mono (store_expr l)
                           (\lam _ => mkProperAnd (pointsTo l v1) (pointsTo l v0))
                           (\lam _ => mkProperPure Empty)
-                          (\lam _ => pointsTo_and_neq v0_neq_v1)
+                          (\lam _ n a hv hP => v0_neq_v1 (pointsTo_agree n a hv hP))
        \in h_collapse n a hv (h_framed n a hv (hP, hP)))
