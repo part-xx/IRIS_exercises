@@ -1,0 +1,54 @@
+\import BIDsl
+\import Logic
+\import MissingLemmas
+\import cmra
+\import interface
+\import lang
+\import lib.gmap_cmra
+\import lib.heap
+\import uPred
+\import weakestpre
+
+-- Exercise 4.10 (Birkedal & Bizjak, p. 19): derived case-elimination rule.
+--
+--   S ⊢ {P} e {v. v = inj_i u ∗ Q v}    S ⊢ {Q[inj_i u/v]} e_i[u/x_i] {v. R v}
+--   ────────────────────────────────────────────────────────────────────────────
+--      S ⊢ {P} match e with inj_1 x_1 ⇒ e_1 | inj_2 x_2 ⇒ e_2 end {v. R v}
+--
+-- The lecture states one rule parameterised by i ∈ {1, 2}; we split it into
+-- ht_case_l (i = 1, InjL) and ht_case_r (i = 2, InjR).
+--
+-- The metavariable u is universally quantified at the rule level: each lemma
+-- takes u as an explicit argument.  Q is a Value → uPred predicate, so
+-- "Q[inj_i u/v]" becomes the application "Q (inj_i u)".  The substitution
+-- "e_i[u/x_i]" is realised by β-applying the branch lambda: the lecture's
+-- (rec ... ⇒ e_i)(u) becomes our (App (Lam x_i e_i) (Val u)).
+--
+-- Proof sketch (same for both branches):
+--   wp_bind_case      reduces the goal to    P |- wp e (λv. wp (Case (Val v) …) R)
+--   wp_post_mono + h1 reduces to (∀v) pure (v = inj_i u) ∗ Q v |- wp (Case (Val v) …) R
+--   model-level pure-elim                    rewrites v ↦ inj_i u
+--   wp_case_l/r                              wp (App (Lam x_i e_i) (Val u)) R
+--                                              |- wp (Case (Val (inj_i u)) …) R
+--   h2                                       Q (inj_i u) |- wp (App (Lam x_i e_i) (Val u)) R
+--   upred_mono                               lifts (n, a2) result to (n, a)
+
+\lemma ht_case_l
+  {cnt : Countable Loc}
+  {P : ProperUPred (HeapM cnt)}
+  {Q R : Value -> ProperUPred (HeapM cnt)}
+  (e e_1 e_2 : Expr) (x_1 x_2 : String) (u : Value)
+  (h1 : P |- wp e (\lam v => pure (v = InjLV u) * Q v))
+  (h2 : Q (InjLV u) |- wp (App (Lam x_1 e_1) (Val u)) R)
+  : P |- wp (Case e (Lam x_1 e_1) (Lam x_2 e_2)) R
+  => {?}
+
+\lemma ht_case_r
+  {cnt : Countable Loc}
+  {P : ProperUPred (HeapM cnt)}
+  {Q R : Value -> ProperUPred (HeapM cnt)}
+  (e e_1 e_2 : Expr) (x_1 x_2 : String) (u : Value)
+  (h1 : P |- wp e (\lam v => pure (v = InjRV u) * Q v))
+  (h2 : Q (InjRV u) |- wp (App (Lam x_2 e_2) (Val u)) R)
+  : P |- wp (Case e (Lam x_1 e_1) (Lam x_2 e_2)) R
+  => {?}
